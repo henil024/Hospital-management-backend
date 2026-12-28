@@ -36,4 +36,17 @@ app.use("/api/v1/users", userRouter);
 app.use("/api/v1/doctors", doctorRouter);
 app.use("/api/v1/appointments", appointmentRouter);
 
+import { ApiError } from "./utils/ApiError.js";
+import { errorHandler } from "./middlewares/error.middleware.js";
+
+// Handle 404 - Route not found
+app.use((req, res, next) => {
+    next(new ApiError(404, `Route not found: ${req.originalUrl}`));
+});
+
+// Global error handler
+app.use(errorHandler);
+
+export { app };
+
 export { app }; 
