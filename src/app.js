@@ -26,4 +26,10 @@ app.get("/", (req, res) => {
 
 // Routes will be imported and declared here in upcoming steps
 
+// Import routes
+import userRouter from "./routes/user.routes.js";
+
+// Declare routes
+app.use("/api/v1/users", userRouter);
+
 export { app };
