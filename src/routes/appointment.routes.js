@@ -14,7 +14,10 @@ const router = Router();
 // All appointment routes require authentication
 router.use(verifyJWT);
 
-router.route("/").post(bookAppointment).get(getAppointments);
+router
+    .route("/")
+    .post(verifyRole("patient", "admin"), bookAppointment)
+    .get(getAppointments);
 
 router
     .route("/:id/status")
