@@ -25,7 +25,7 @@ const generateAccessAndRefreshTokens = async (userId) => {
 
 // POST /api/v1/users/register
 const registerUser = asyncHandler(async (req, res) => {
-    const { fullName, email, phone, password, role } = req.body;
+    const { fullName, email, phone, password} = req.body;
 
     if (
         [fullName, email, phone, password].some(
@@ -55,7 +55,7 @@ const registerUser = asyncHandler(async (req, res) => {
         email,
         phone,
         password,
-        role: role || "patient",
+        role:"patient",
         avatar: avatarUrl,
     });
 
