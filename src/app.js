@@ -47,6 +47,4 @@ app.use((req, res, next) => {
 // Global error handler
 app.use(errorHandler);
 
-export { app };
-
 export { app }; 
