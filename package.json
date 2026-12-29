@@ -1,9 +1,17 @@
 {
-  "name": "hospital-maanagement",
+  "name": "backend",
   "version": "1.0.0",
   "description": "",
+  "homepage": "https://github.com/henil024/Hospital-management-backend#readme",
+  "bugs": {
+    "url": "https://github.com/henil024/Hospital-management-backend/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/henil024/Hospital-management-backend.git"
+  },
   "license": "ISC",
-  "author": "henil",
+  "author": "henil kanthariya",
   "type": "module",
   "main": "index.js",
   "scripts": {
@@ -21,6 +29,6 @@
     "multer": "^2.5.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.15"
   }
 }
