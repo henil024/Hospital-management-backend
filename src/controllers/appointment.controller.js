@@ -119,6 +119,19 @@ const updateAppointmentStatus = asyncHandler(async (req, res) => {
         throw new ApiError(404, "Appointment not found");
     }
 
+    if (req.user.role === "doctor") {
+        const doctorProfile = await Doctor.findOne({ user: req.user._id });
+        if (
+            !doctorProfile ||
+            appointment.doctor.toString() !== doctorProfile._id.toString()
+        ) {
+            throw new ApiError(
+                403,
+                "You are not authorized to update this appointment"
+            );
+        }
+    }
+
     appointment.status = status;
     if (notes !== undefined) appointment.notes = notes;
     await appointment.save();
@@ -182,6 +195,19 @@ const deleteAppointment = asyncHandler(async (req, res) => {
     const appointment = await Appointment.findById(id);
     if (!appointment) {
         throw new ApiError(404, "Appointment not found");
+    }
+
+    if (req.user.role === "doctor") {
+        const doctorProfile = await Doctor.findOne({ user: req.user._id });
+        if (
+            !doctorProfile ||
+            appointment.doctor.toString() !== doctorProfile._id.toString()
+        ) {
+            throw new ApiError(
+                403,
+                "You are not authorized to upload a report for this appointment"
+            );
+        }
     }
 
     if (
