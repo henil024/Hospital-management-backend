@@ -88,7 +88,7 @@ const getAllDoctors = asyncHandler(async (req, res) => {
 
     const [doctors, totalDoctors] = await Promise.all([
         Doctor.find(query)
-            .populate("user", "fullName email phone avatar role")
+            .populate("user", "fullName email avatar")
             .sort({ createdAt: -1 })
             .skip(skip)
             .limit(limitNum),
@@ -122,7 +122,7 @@ const getDoctorById = asyncHandler(async (req, res) => {
 
     const doctor = await Doctor.findById(id).populate(
         "user",
-        "fullName email phone avatar role"
+        "fullName email avatar "
     );
 
     if (!doctor) {
