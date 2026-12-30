@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../api/axios";
+import { useAuth } from "../context/AuthContext";
 import { Search, Calendar, IndianRupee, GraduationCap, Briefcase, ChevronLeft, ChevronRight } from "lucide-react";
 
 const Doctors = () => {
+    const { user } = useAuth();
     const [doctors, setDoctors] = useState([]);
     const [search, setSearch] = useState("");
     const [page, setPage] = useState(1);
@@ -36,6 +38,13 @@ const Doctors = () => {
         setPage(1);
         fetchDoctors(search, 1);
     };
+
+    const visibleDoctors = doctors.filter((doc) => {
+        if (user?.role === "doctor" && doc.user?._id === user._id) {
+            return false;
+        }
+        return true;
+    });
 
     return (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -79,13 +88,13 @@ const Doctors = () => {
                 <div className="min-h-[40vh] flex items-center justify-center">
                     <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
                 </div>
-            ) : doctors.length === 0 ? (
+            ) : visibleDoctors.length === 0 ? (
                 <div className="text-center py-16 bg-white rounded-xl border border-slate-200">
                     <p className="text-slate-500 text-lg">No doctors found.</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {doctors.map((doc) => (
+                    {visibleDoctors.map((doc) => (
                         <div
                             key={doc._id}
                             className="bg-white rounded-xl border border-slate-200 p-6 shadow-sm hover:shadow-md transition flex flex-col justify-between"
