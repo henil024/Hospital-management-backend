@@ -12,6 +12,28 @@ const TIME_SLOTS = [
     "05:00 PM",
 ];
 
+const isSlotPassed = (dateStr, slotStr) => {
+    if (!dateStr) return false;
+
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+    // Only check past time if the selected date is today
+    if (dateStr !== todayStr) return false;
+
+    // Parse "09:30 AM" / "02:00 PM" into hours & minutes (24-hour format)
+    const [time, modifier] = slotStr.split(" ");
+    let [hours, minutes] = time.split(":").map(Number);
+
+    if (modifier === "PM" && hours !== 12) hours += 12;
+    if (modifier === "AM" && hours === 12) hours = 0;
+
+    const slotTime = new Date(now);
+    slotTime.setHours(hours, minutes, 0, 0);
+
+    return slotTime <= now;
+};
+
 const BookAppointment = () => {
     const { doctorId } = useParams();
     const navigate = useNavigate();
@@ -141,13 +163,15 @@ const BookAppointment = () => {
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                             {TIME_SLOTS.map((slot) => {
                                 const isBooked = bookedSlots.includes(slot); // <-- 1. NAYA: check ki slot booked hai ya nahi
-                                const isSelected = timeSlot === slot;
+                                const isPast = isSlotPassed(appointmentDate,slot);
+                                const isUnavailable = isBooked || isPast
+                                const isSelected = timeSlot === slot && !isUnavailable;
                                 return (<button
                                     key={slot}
                                     type="button"
-                                    aria-disabled={isBooked}
+                                    aria-disabled={isUnavailable}
                                     onClick={() => {                     // <-- 4. CHANGE: agar booked hai to error dikhao
-                                        if (isBooked) {
+                                        if (isPast) {
                                             setError("Slot already booked");
                                             return;
                                         }
@@ -155,7 +179,9 @@ const BookAppointment = () => {
                                         setTimeSlot(slot);
                                     }}
                                     className={`py-2 px-3 rounded-lg text-sm font-medium border transition cursor-pointer ${
-                                        timeSlot === slot
+                                        isUnavailable
+                                        ? "bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed line-through"
+                                            : isSelected
                                             ? "bg-blue-600 text-white border-blue-600"
                                             : "bg-white text-slate-700 border-slate-300 hover:border-blue-400"
                                     }`}
