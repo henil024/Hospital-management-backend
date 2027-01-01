@@ -26,11 +26,41 @@ const bookAppointment = asyncHandler(async (req, res) => {
         throw new ApiError(404, "Doctor not found");
     }
 
+    const requestedDate = new Date(appointmentDate);
+    if (isNaN(requestedDate.getTime())) {
+        throw new ApiError(400, "Invalid appointment date format");
+    }
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (requestedDate < today) {
+        throw new ApiError(400, "Cannot book an appointment in the past");
+    }
+
+    // <-- ADD: 2. Prevent duplicate booking for the same doctor, date, and timeSlot
+    const startOfDay = new Date(requestedDate);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(requestedDate);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    const existingAppointment = await Appointment.findOne({
+        doctor: doctorId,
+        timeSlot: timeSlot.trim(),
+        appointmentDate: { $gte: startOfDay, $lte: endOfDay },
+        status: { $ne: "cancelled" },
+    });
+
+    if (existingAppointment) {
+        throw new ApiError(
+            409,
+            "This time slot is already booked for the selected doctor and date"
+        );
+    }
+
     const appointment = await Appointment.create({
         patient: req.user._id,
         doctor: doctorId,
-        appointmentDate: new Date(appointmentDate),
-        timeSlot,
+        appointmentDate: requestedDate,
+        timeSlot:timeSlot.trim(),
         symptoms,
     });
 
@@ -132,6 +162,23 @@ const updateAppointmentStatus = asyncHandler(async (req, res) => {
         }
     }
 
+    const allowedTransitions = {
+        pending: ["confirmed", "cancelled"],
+        confirmed: ["completed", "cancelled"],
+        completed: [],
+        cancelled: [],
+    };
+
+    if (
+        appointment.status !== status &&
+        !allowedTransitions[appointment.status]?.includes(status)
+    ) {
+        throw new ApiError(
+            400,
+            `Cannot change appointment status from '${appointment.status}' to '${status}'`
+        );
+    }
+    
     appointment.status = status;
     if (notes !== undefined) appointment.notes = notes;
     await appointment.save();
@@ -163,6 +210,19 @@ const uploadMedicalReport = asyncHandler(async (req, res) => {
     const appointment = await Appointment.findById(id);
     if (!appointment) {
         throw new ApiError(404, "Appointment not found");
+    }
+
+    if (req.user.role === "doctor") {
+        const doctorProfile = await Doctor.findOne({ user: req.user._id });
+        if (
+            !doctorProfile ||
+            appointment.doctor.toString() !== doctorProfile._id.toString()
+        ) {
+            throw new ApiError(
+                403,
+                "You are not authorized to upload a report for this appointment"
+            );
+        }
     }
 
     const uploadedReport = await uploadOnCloudinary(reportLocalPath);
@@ -197,19 +257,6 @@ const deleteAppointment = asyncHandler(async (req, res) => {
         throw new ApiError(404, "Appointment not found");
     }
 
-    if (req.user.role === "doctor") {
-        const doctorProfile = await Doctor.findOne({ user: req.user._id });
-        if (
-            !doctorProfile ||
-            appointment.doctor.toString() !== doctorProfile._id.toString()
-        ) {
-            throw new ApiError(
-                403,
-                "You are not authorized to upload a report for this appointment"
-            );
-        }
-    }
-
     if (
         req.user.role !== "admin" &&
         appointment.patient.toString() !== req.user._id.toString()
@@ -224,10 +271,46 @@ const deleteAppointment = asyncHandler(async (req, res) => {
         .json(new ApiResponse(200, {}, "Appointment deleted successfully"));
 });
 
+// GET /api/v1/appointments/booked-slots?doctorId=xxx&date=2026-12-30
+const getBookedSlots = asyncHandler(async (req, res) => {
+    const { doctorId, date } = req.query;
+
+    if (!doctorId || !date) {
+        throw new ApiError(400, "doctorId and date are required");
+    }
+
+    if (!mongoose.Types.ObjectId.isValid(doctorId)) {
+        throw new ApiError(400, "Invalid doctorId");
+    }
+
+    const requestedDate = new Date(date);
+    if (isNaN(requestedDate.getTime())) {
+        throw new ApiError(400, "Invalid date format");
+    }
+
+    const startOfDay = new Date(requestedDate);
+    startOfDay.setHours(0, 0, 0, 0);
+    const endOfDay = new Date(requestedDate);
+    endOfDay.setHours(23, 59, 59, 999);
+
+    const appointments = await Appointment.find({
+        doctor: doctorId,
+        appointmentDate: { $gte: startOfDay, $lte: endOfDay },
+        status: { $ne: "cancelled" },
+    }).select("timeSlot");
+
+    const bookedSlots = appointments.map((apt) => apt.timeSlot);
+
+    return res
+        .status(200)
+        .json(new ApiResponse(200, { bookedSlots }, "Booked slots fetched"));
+});
+
 export {
     bookAppointment,
     getAppointments,
     updateAppointmentStatus,
     uploadMedicalReport,
     deleteAppointment,
+    getBookedSlots
 };

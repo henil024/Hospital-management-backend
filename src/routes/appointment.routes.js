@@ -5,6 +5,7 @@ import {
     updateAppointmentStatus,
     uploadMedicalReport,
     deleteAppointment,
+    getBookedSlots,
 } from "../controllers/appointment.controller.js";
 import { verifyJWT, verifyRole } from "../middlewares/auth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
@@ -32,5 +33,6 @@ router
     );
 
 router.route("/:id").delete(deleteAppointment);
+router.get("/booked-slots", verifyJWT, getBookedSlots);
 
 export default router;

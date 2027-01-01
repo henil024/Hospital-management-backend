@@ -23,6 +23,7 @@ const BookAppointment = () => {
     const [loading, setLoading] = useState(true);
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState("");
+    const [bookedSlots, setBookedSlots] = useState([]);
 
     useEffect(() => {
         const fetchDoctor = async () => {
@@ -38,9 +39,34 @@ const BookAppointment = () => {
         fetchDoctor();
     }, [doctorId]);
 
+    useEffect(() => {
+        if (!appointmentDate || !doctorId) return;
+
+        const fetchBookedSlots = async () => {
+            try {
+                const res = await api.get("/appointments/booked-slots", {
+                    params: { doctorId, date: appointmentDate },
+                });
+                const slots = res.data?.data?.bookedSlots || [];
+                setBookedSlots(slots);
+                if (slots.includes(timeSlot)) {
+                    setTimeSlot("");
+                }
+            } catch (err) {
+                console.error("Failed to fetch booked slots", err);
+            }
+        };
+
+        fetchBookedSlots();
+    }, [appointmentDate, doctorId]);
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError("");
+        if (!timeSlot) {
+            setError("Please select an available time slot");
+            return;
+        }
         setSubmitting(true);
         try {
             await api.post("/appointments", {
@@ -113,11 +139,21 @@ const BookAppointment = () => {
                             </span>
                         </label>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                            {TIME_SLOTS.map((slot) => (
-                                <button
+                            {TIME_SLOTS.map((slot) => {
+                                const isBooked = bookedSlots.includes(slot); // <-- 1. NAYA: check ki slot booked hai ya nahi
+                                const isSelected = timeSlot === slot;
+                                return (<button
                                     key={slot}
                                     type="button"
-                                    onClick={() => setTimeSlot(slot)}
+                                    aria-disabled={isBooked}
+                                    onClick={() => {                     // <-- 4. CHANGE: agar booked hai to error dikhao
+                                        if (isBooked) {
+                                            setError("Slot already booked");
+                                            return;
+                                        }
+                                        setError("");
+                                        setTimeSlot(slot);
+                                    }}
                                     className={`py-2 px-3 rounded-lg text-sm font-medium border transition cursor-pointer ${
                                         timeSlot === slot
                                             ? "bg-blue-600 text-white border-blue-600"
@@ -125,8 +161,8 @@ const BookAppointment = () => {
                                     }`}
                                 >
                                     {slot}
-                                </button>
-                            ))}
+                                </button>)
+                                })}
                         </div>
                     </div>
 
